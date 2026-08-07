@@ -2,13 +2,10 @@
 
 # unix-toolbox
 
-**Small Unix utilities, rebuilt from first principles in C.**
+**Small Unix utilities rebuilt in C, one mechanism at a time.**
 
 [![CI](https://github.com/maximecoia/unix-toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/maximecoia/unix-toolbox/actions/workflows/ci.yml)
-[![Language](https://img.shields.io/badge/language-C99-00599C.svg)](https://en.wikipedia.org/wiki/C99)
-[![Platform](https://img.shields.io/badge/platform-POSIX-333333.svg)](https://pubs.opengroup.org/onlinepubs/9699919799/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Status](https://img.shields.io/badge/status-in%20progress-f59e0b.svg)](#project-status)
+[![C99](https://img.shields.io/badge/C-C99-00599C.svg)](https://en.wikipedia.org/wiki/C99)
 
 `mini_echo` → `mini_cat` → `mini_cp` → `mini_wc`
 
@@ -18,51 +15,56 @@
 
 ## About
 
-`unix-toolbox` is a progressive collection of simplified Unix command-line utilities written in C.
+`unix-toolbox` is a small post-Piscine project built to deepen my understanding of C and Unix programming through progressively more demanding command-line utilities.
 
-The objective is not to reproduce every GNU or BSD feature. It is to understand the mechanisms beneath familiar shell commands: argument parsing, loops, pointers, byte streams, fixed-size buffers, file descriptors, system calls, state tracking, exit statuses, and error handling.
+Each program keeps a deliberately limited scope so the implementation can be understood end to end: inputs, state, control flow, system calls, failure paths, and exact observable behavior.
 
-Each command introduces one additional layer of complexity:
+The goal is not to clone the full GNU/BSD commands. It is to rebuild a focused subset of their behavior and understand the mechanisms underneath.
+
+## Progress
+
+| Command | Main focus | Status |
+|---|---|---|
+| [`mini_echo`](mini_echo/) | `argc`, `argv`, nested traversal, `write()` | **Complete** |
+| [`mini_cat`](mini_cat/) | file descriptors, `read()`, buffers, EOF | Not started |
+| [`mini_cp`](mini_cp/) | `open()`, copying, partial writes, cleanup | Not started |
+| [`mini_wc`](mini_wc/) | counters and stream state | Not started |
+
+## Progression
 
 ```mermaid
 flowchart LR
-    E[mini_echo<br/>arguments and loops]
-    C[mini_cat<br/>read and write]
-    P[mini_cp<br/>open, buffers and partial writes]
-    W[mini_wc<br/>stream state and counting]
+    E["mini_echo · argc/argv + write()"]
+    C["mini_cat · read() + buffers"]
+    P["mini_cp · open() + copy loop"]
+    W["mini_wc · stream state + counters"]
 
     E --> C --> P --> W
 ```
 
-## Project status
+Each step reuses part of the previous one and adds a new problem.
 
-| Command | Core focus | Status |
-|---|---|---|
-| [`mini_echo`](mini_echo/) | `argc`, `argv`, nested traversal, output formatting | **Complete** |
-| [`mini_cat`](mini_cat/) | standard input, files, `read()`, `write()`, buffers | Planned |
-| [`mini_cp`](mini_cp/) | file descriptors, `open()`, binary-safe copying, partial writes | Planned |
-| [`mini_wc`](mini_wc/) | stream processing, state transitions, line/word/byte counting | Planned |
+## Current milestone
 
-Each unfinished command begins as a **compile-ready starter**, not a completed solution. A source remains inactive while it contains:
+### mini_echo
 
-```c
-/* PROJECT_STATUS: TODO */
+The first completed utility reproduces a deliberately small subset of `echo`:
+
+```sh
+./bin/mini_echo hello unix
+# hello unix
 ```
 
-The test runner reports that command as `SKIP`. Remove the marker only when your implementation is ready to face its behavioral tests.
+It focuses on:
 
-## Learning targets
+- argument traversal with `argc` and `argv`;
+- nested loops over operands and characters;
+- separator placement;
+- byte-oriented output with `write()`;
+- output failure handling;
+- process exit status.
 
-By completing the four programs, the project should consolidate:
-
-- control flow with `if` and `while`;
-- reconstruction from a written subject;
-- `argc`, `argv`, strings, pointers, and indexes;
-- fixed-size buffers and byte-oriented I/O;
-- `open()`, `read()`, `write()`, and `close()`;
-- end-of-file and partial-write handling;
-- error messages, cleanup, and exit statuses;
-- small, repeatable shell-based tests.
+Implementation notes and tests: [`mini_echo/README.md`](mini_echo/README.md)
 
 ## Build
 
@@ -72,157 +74,75 @@ Requirements:
 - `make`;
 - a POSIX-compatible shell.
 
-Build every command:
+Build all utilities:
 
 ```sh
 make
 ```
 
-Build one command:
+Build one utility:
 
 ```sh
 make mini_echo
-make mini_cat
-make mini_cp
-make mini_wc
 ```
 
-Compiled programs are written to `bin/`.
-
-Inspect implementation status:
-
-```sh
-make status
-```
-
-## Intended interfaces
-
-### `mini_echo`
-
-```sh
-./bin/mini_echo hello unix world
-# hello unix world
-```
-
-Print every operand separated by one space, then print one newline. Options are not interpreted.
-
-### `mini_cat`
-
-```sh
-./bin/mini_cat notes.txt
-./bin/mini_cat first.txt second.txt
-printf 'hello\n' | ./bin/mini_cat
-```
-
-Copy bytes from standard input or from files to standard output. The operand `-` represents standard input.
-
-### `mini_cp`
-
-```sh
-./bin/mini_cp source.txt destination.txt
-```
-
-Copy exactly one source file to one destination file. The copy must preserve bytes exactly, including binary data.
-
-### `mini_wc`
-
-```sh
-./bin/mini_wc notes.txt
-# 12 84 531 notes.txt
-```
-
-Count lines, words, and bytes. This simplified version has no flags and prints no aggregate `total` line.
+Binaries are written to `bin/`.
 
 ## Test
 
-Run every active suite:
+Run all active suites:
 
 ```sh
 make test
 ```
 
-Compile and test in one command:
+Compile and test:
 
 ```sh
 make check
 ```
 
-Run a single suite:
+Run one suite directly:
 
 ```sh
-sh tests/test_mini_cp.sh
+sh tests/test_mini_echo.sh
 ```
 
-A suite has three possible outcomes:
+Unfinished commands keep the marker:
 
-- `PASS` — the implementation satisfies the checked contract;
-- `FAIL` — at least one behavior is incorrect;
-- `SKIP` — the source still contains `PROJECT_STATUS: TODO`.
+```c
+/* PROJECT_STATUS: TODO */
+```
 
-The tests cover normal input, empty input, invalid usage, missing files, multiple files, standard input, and binary data where relevant.
+Their suites are skipped until the implementation is activated.
 
 ## Repository structure
 
 ```text
 unix-toolbox/
-├── .github/workflows/ci.yml
-├── docs/
-│   ├── concepts.md
-│   ├── roadmap.md
-│   └── workflow.md
 ├── mini_echo/
 │   ├── README.md
 │   └── mini_echo.c
 ├── mini_cat/
-│   ├── README.md
-│   └── mini_cat.c
 ├── mini_cp/
-│   ├── README.md
-│   └── mini_cp.c
 ├── mini_wc/
-│   ├── README.md
-│   └── mini_wc.c
 ├── tests/
-│   ├── common.sh
-│   ├── run.sh
-│   └── test_mini_*.sh
-├── .editorconfig
-├── .gitignore
-├── LICENSE
+├── docs/
+├── .github/workflows/ci.yml
 ├── Makefile
 └── README.md
 ```
 
-## Engineering rules
+## Project rules
 
-1. **One program, one source file at first.** Split code only when a real responsibility boundary appears.
-2. **No shared library prematurely.** A little duplication is clearer than an abstraction you do not yet understand.
-3. **Treat input as bytes.** `mini_cat` and `mini_cp` must work with binary files, not only text.
-4. **Check every system call.** Failure must never be silently ignored.
-5. **Write diagnostics to standard error.** Standard output belongs to program data.
-6. **Keep `main` functional.** Commit a command only after it compiles and its active tests pass.
-7. **Prefer reconstruction over recognition.** Start from the subject, derive the state and loops, then write C.
+- keep each utility small enough to understand end to end;
+- derive control flow from required behavior rather than from remembered code;
+- check system calls instead of assuming success;
+- test exact output, stderr, and exit status;
+- add abstractions only when they solve a real problem.
 
-## Documentation
+## Roadmap
 
-- [`docs/roadmap.md`](docs/roadmap.md) — milestones and completion gates.
-- [`docs/concepts.md`](docs/concepts.md) — the C and Unix mechanisms trained by each utility.
-- [`docs/workflow.md`](docs/workflow.md) — the blank-page implementation and debugging process.
+The next utility is [`mini_cat`](mini_cat/).
 
-## Scope
-
-This project deliberately excludes:
-
-- GNU/BSD-compatible option parsing;
-- recursive directory traversal;
-- metadata or permission preservation;
-- memory mapping;
-- asynchronous I/O;
-- localization and multibyte character semantics;
-- optimizations that obscure the basic control flow.
-
-These are learning-sized utilities, not drop-in replacements for the system commands.
-
-## License
-
-Distributed under the [MIT License](LICENSE).
+A short progression overview is available in [`docs/roadmap.md`](docs/roadmap.md).
